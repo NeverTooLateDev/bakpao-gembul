@@ -951,6 +951,7 @@ async function api(action, payload){
           const itemRows = itemResults.map(it=>({ id:shortId(), order_id:order.id, ...it }));
           const { error: itemErr } = await sb.from('pesanan_item').insert(itemRows);
           if(itemErr) return {status:'error', message:itemErr.message};
+          await sb.from('invoice').update({ total_tagihan: total, status_pembayaran: statusBayar }).eq('order_id', order.id);
           return {status:'ok', message:'Pesanan diperbarui.'};
         }
       }
@@ -1859,7 +1860,8 @@ document.getElementById('modalBayarSave').addEventListener('click', async ()=>{
     tanggal: document.getElementById('modalBayarTanggal').value,
     catatan: document.getElementById('modalBayarCatatan').value
   };
-  await api('addPayment', payload);
+  const resBayar = await api('addPayment', payload);
+  if(resBayar && resBayar.status==='error'){ alert('Pembayaran gagal dicatat: ' + resBayar.message); return; }
   document.getElementById('modalBayar').classList.remove('show');
   openDetail(currentOrder.order.id, detailSourceView);
 });
@@ -1892,7 +1894,7 @@ function viewInvoice(){
         <div class="row"><span>Subtotal</span><span class="mono">${rupiah(order.subtotal)}</span></div>
         <div class="row"><span>Diskon</span><span class="mono">-${rupiah(order.diskon)}</span></div>
         <div class="row"><span>Biaya Pengiriman</span><span class="mono">${rupiah(order.biaya_kirim)}</span></div>
-        <div class="row final"><span>Total Pembayaran</span><span class="mono">${rupiah(inv.total_tagihan)}</span></div>
+        <div class="row final"><span>Total Pembayaran</span><span class="mono">${rupiah(order.total)}</span></div>
       </div>
       <p style="font-size:13px;margin-top:10px;"><b>Status Pembayaran:</b> <span class="badge pay-${badgeClass(order.status_pembayaran)}">${order.status_pembayaran}</span></p>
       ${order.catatan ? `<p style="font-size:13px;color:var(--ink-soft);"><b>Catatan:</b> ${order.catatan}</p>` : ''}
@@ -1952,7 +1954,7 @@ async function kirimInvoiceGambar(){
 document.getElementById('waInvoiceTextBtn').addEventListener('click', ()=>{
   const {order, invoices} = currentOrder;
   const inv = invoices[0];
-  const msg = `Halo Kak *${order.nama_pelanggan}*,\nInvoice pesanan Anda sudah kami buat. 📄\n\n_Nomor Invoice:_ *${inv.nomor_invoice}*\n*Total Tagihan:* ${rupiah(inv.total_tagihan)}\n_Status Pembayaran:_ *${order.status_pembayaran}*\n\nTerima kasih telah memesan Bakpao Ijo Gembul 🙏`;
+  const msg = `Halo Kak *${order.nama_pelanggan}*,\nInvoice pesanan Anda sudah kami buat. 📄\n\n_Nomor Invoice:_ *${inv.nomor_invoice}*\n*Total Tagihan:* ${rupiah(order.total)}\n_Status Pembayaran:_ *${order.status_pembayaran}*\n\nTerima kasih telah memesan Bakpao Ijo Gembul 🙏`;
   window.open(`https://wa.me/${normalizeWa(order.whatsapp)}?text=${encodeURIComponent(msg)}`, '_blank');
 });
 function kirimWaPesanan(){
