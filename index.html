@@ -904,7 +904,7 @@ async function api(action, payload){
           const hariIni = wibDateStr();
           let tanggalPesan;
           if(payload.tanggalPesan){ tanggalPesan = payload.tanggalPesan; }
-          else { const besok = new Date(); besok.setDate(besok.getDate()+1); tanggalPesan = wibDateStr(besok); }
+          else { tanggalPesan = wibDateStr(new Date()); }
 
           const tahunIni = hariIni.slice(2,4);
           const { data: semuaPesanan } = await sb.from('pesanan').select('nomor_pesanan');
@@ -1516,8 +1516,7 @@ function initOrderForm(){
     document.getElementById('ordCatatan').value='';
     document.getElementById('ordDiskon').value=0;
     document.getElementById('ordOngkir').value=0;
-    const besok = new Date(); besok.setDate(besok.getDate()+1);
-    document.getElementById('ordTanggalPesan').value = wibDateStr(besok);
+    document.getElementById('ordTanggalPesan').value = wibDateStr(new Date());
     document.getElementById('ordIsReseller').checked = false;
     document.getElementById('ordSubmitBtn').textContent = 'Simpan Pesanan';
     addItemRow();
